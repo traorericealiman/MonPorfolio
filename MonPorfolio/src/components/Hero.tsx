@@ -13,7 +13,7 @@ export default function Hero({ preview = false }: { preview?: boolean }) {
   
   const floatingWords = [
     { text: 'Deep Learning', x: 14, y: 18, delay: 0 },
-    { text: 'Design', x: 84, y: 20, delay: 0.5 },
+    { text: 'Full-Stack', x: 84, y: 20, delay: 0.5 },
     { text: 'Intelligence Artificielle', x: 50, y: 12, delay: 1 },
     { text: 'Machine Learning', x: 18, y: 86, delay: 1.5 },
     { text: 'Data', x: 82, y: 84, delay: 2.5 },

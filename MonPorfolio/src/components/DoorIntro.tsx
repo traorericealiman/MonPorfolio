@@ -18,7 +18,7 @@ const NAME = 'Traoré Rice-Aliman';
 const PROMPT = 'Cliquez sur la porte pour entrer';
 const WORDS = [
   { t: 'Deep Learning', x: 14, y: 18 },
-  { t: 'Design', x: 86, y: 20 },
+  { t: 'Full-Stack', x: 86, y: 20 },
   { t: 'Machine Learning', x: 16, y: 82 },
   { t: 'Data', x: 84, y: 80 },
 ];

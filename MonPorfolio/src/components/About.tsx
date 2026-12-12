@@ -88,11 +88,14 @@ export default function About() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-8 text-4xl font-light leading-[1.05] tracking-tighter sm:text-5xl md:text-6xl"
+              className="mb-8 text-3xl font-light leading-[1.1] tracking-tighter sm:text-4xl md:text-5xl xl:text-[3.4rem]"
             >
-              Fusionner le <span className="font-serif italic">design</span>
-              <br />
-              et la <span className="font-bold">performance</span>.
+              <span className="block whitespace-nowrap">
+                Transformer les <span className="font-serif italic">idées</span>
+              </span>
+              <span className="block whitespace-nowrap">
+                en <span className="font-bold">solutions numériques</span>.
+              </span>
             </motion.h2>
 
             <motion.p
