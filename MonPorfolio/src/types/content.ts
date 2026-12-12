@@ -8,6 +8,8 @@ export interface Profile {
   facebook: string;
   /** Empreinte de la photo (sert au cache du navigateur). */
   photoHash?: string;
+  /** Lien du CV envoyé depuis l'admin (vide = fichier par défaut du site). */
+  cvUrl?: string;
 }
 
 export interface Competition {
@@ -49,6 +51,8 @@ export interface Project {
   image: string;
   /** Empreinte de l'image (sert au cache du navigateur). */
   imageHash?: string;
+  /** Vidéo principale : si présente, elle remplace l'image principale. */
+  videoUrl?: string;
 }
 
 export interface SiteContent {

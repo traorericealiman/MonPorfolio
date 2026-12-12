@@ -30,3 +30,11 @@ d'accès de la base qui protègent les données.
 
 C'est rare (ex. ajouter une colonne). Dans ce cas, coller le petit script SQL fourni dans
 le SQL Editor, comme à l'étape 1. Le dossier `migrations/` garde l'historique des changements passés.
+
+## Vidéo principale des projets et CV
+
+Coller une fois `migrations/20261212000000_medias_et_cv.sql` dans le SQL Editor. Il ajoute :
+- la colonne `video_url` aux projets et l'espace de stockage `project-media` : l'image principale
+  d'un projet peut être une vidéo (50 Mo max par fichier) ;
+- la colonne `cv_url` au profil et l'espace de stockage `cv` (PDF, 10 Mo max).
+Lecture publique, envoi et suppression réservés à l'admin.

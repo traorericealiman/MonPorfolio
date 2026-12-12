@@ -2,10 +2,15 @@ import { Menu, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { recordCvDownload } from '../lib/analytics';
+import { SHOW_CREATIONS } from '../lib/siteConfig';
+import { useContent } from '../lib/contentStore';
+import { cvDownloadUrl, CV_FILE_NAME } from '../services';
 
 export default function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { profile } = useContent();
+  const cvHref = cvDownloadUrl(profile.cvUrl);
 
   // Petit effet pour changer l'opacité au scroll
   useEffect(() => {
@@ -22,7 +27,7 @@ export default function Navigation() {
 
   const navLinks = [
     { id: 'about', label: 'À propos' },
-    { id: 'creations', label: 'Créations' },
+    ...(SHOW_CREATIONS ? [{ id: 'creations', label: 'Créations' }] : []),
     { id: 'projects', label: 'Projets' },
     { id: 'technologies', label: 'Technologies' },
   ];
@@ -57,8 +62,8 @@ export default function Navigation() {
               </button>
             ))}
             <motion.a
-              href="/CV-Traore-Rice-Aliman.pdf"
-              download="CV_TRAORE_RICE_ALIMAN.pdf"
+              href={cvHref}
+              download={CV_FILE_NAME}
               onClick={() => recordCvDownload()}
               animate={{ scale: [1, 1.06, 1] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -93,8 +98,8 @@ export default function Navigation() {
             </button>
           ))}
           <motion.a
-            href="/CV-Traore-Rice-Aliman.pdf"
-            download="CV_TRAORE_RICE_ALIMAN.pdf"
+            href={cvHref}
+            download={CV_FILE_NAME}
             onClick={() => recordCvDownload()}
             animate={{ scale: [1, 1.05, 1] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}

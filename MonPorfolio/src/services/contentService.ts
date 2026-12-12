@@ -14,7 +14,7 @@ export const LIST_FIELDS: Record<ListResource, [string, string][]> = {
   projects: [
     ['title', 'title'], ['description', 'description'], ['tech', 'tech'], ['accent', 'accent'], ['bg', 'bg'],
     ['textColor', 'text_color'], ['isDark', 'is_dark'], ['year', 'year'], ['category', 'category'],
-    ['github', 'github'], ['link', 'link'],
+    ['github', 'github'], ['link', 'link'], ['videoUrl', 'video_url'],
   ],
 };
 
@@ -39,6 +39,7 @@ export function profileFromRow(row: any): Profile {
   for (const [key, col] of PROFILE_FIELDS) p[key] = row?.[col] ?? '';
   p.photoUrl = row?.photo_url ?? '';
   p.photoHash = row?.photo_hash ?? '';
+  p.cvUrl = row?.cv_url ?? '';
   return p as unknown as Profile;
 }
 
@@ -62,29 +63,29 @@ export function profileToRow(p: Profile) {
 // Le texte arrive en une requête légère (sans les images, qui pèsent plusieurs Mo) ;
 // chaque image est ensuite chargée à part, et gardée en cache dans le navigateur.
 
-const lightColumns = (resource: ListResource) =>
-  ['id', ...LIST_FIELDS[resource].map(([, col]) => col), 'image_hash'].join(',');
+const lightColumns = (resource: ListResource, skip: string[] = []) =>
+  ['id', ...LIST_FIELDS[resource].map(([, col]) => col).filter((c) => !skip.includes(c)), 'image_hash'].join(',');
 
 export async function fetchAllContent(): Promise<Partial<SiteContent>> {
   const list = async (resource: ListResource) => {
-    const { data, error } = await supabase
-      .from(resource)
-      .select(lightColumns(resource))
-      .order('position')
-      .order('created_at');
+    const query = (skip: string[] = []) =>
+      supabase.from(resource).select(lightColumns(resource, skip)).order('position').order('created_at');
+    let { data, error } = await query();
+    // Colonne « video_url » pas encore créée (script SQL non appliqué) : on lit sans elle.
+    if (error?.code === '42703' && resource === 'projects') ({ data, error } = await query(['video_url']));
     if (error) fail(error, `Lecture impossible (${resource})`);
     return (data ?? []).map((r) => fromRow(resource, r));
   };
   const [profile, competitions, creations, projects] = await Promise.all([
-    supabase
-      .from('profile')
-      .select('id,description,email,phone,github,linkedin,facebook,photo_hash')
-      .eq('id', 1)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) fail(error, 'Lecture impossible (profil)');
-        return profileFromRow(data);
-      }),
+    (async () => {
+      const base = 'id,description,email,phone,github,linkedin,facebook,photo_hash';
+      const query = (cols: string) => supabase.from('profile').select(cols).eq('id', 1).maybeSingle();
+      let { data, error } = await query(`${base},cv_url`);
+      // Colonne « cv_url » pas encore créée (script SQL non appliqué) : on lit sans elle.
+      if (error?.code === '42703') ({ data, error } = await query(base));
+      if (error) fail(error, 'Lecture impossible (profil)');
+      return profileFromRow(data);
+    })(),
     list('competitions') as Promise<Competition[]>,
     list('creations') as Promise<Creation[]>,
     list('projects') as Promise<Project[]>,

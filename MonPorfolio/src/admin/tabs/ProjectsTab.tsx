@@ -1,8 +1,10 @@
-import { Plus, ImagePlus, FolderKanban } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, ImagePlus, FolderKanban, Loader2, Film, X } from 'lucide-react';
 import { type Project } from '../../lib/contentStore';
 import { Field, TextInput, TextArea, PageHeader } from '../ui/Field';
 import { EditableCard } from '../ui/EditableCard';
 import { useEditableList } from '../useEditableList';
+import { uploadProjectVideo } from '../../services';
 
 function emptyProject(): Project {
   return {
@@ -19,6 +21,7 @@ function emptyProject(): Project {
     github: '#',
     link: '#',
     image: '',
+    videoUrl: '',
   };
 }
 
@@ -26,10 +29,28 @@ export default function ProjectsTab() {
   const { items, isEditing, updateField, startEdit, cancelEdit, saveItem, addItem, deleteItem } =
     useEditableList<Project>('projects');
 
-  const onImageUpload = (id: string, file: File | undefined) => {
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+
+  // Image principale : une image (gardée dans la base, comme avant) OU une vidéo (envoyée dans le stockage).
+  const onMainMediaUpload = async (id: string, file: File | undefined) => {
     if (!file) return;
+    if (file.type.startsWith('video/')) {
+      setUploadingId(id);
+      try {
+        updateField(id, { videoUrl: await uploadProjectVideo(file) });
+      } catch (err) {
+        alert((err as Error).message || "Échec de l'envoi de la vidéo.");
+      } finally {
+        setUploadingId(null);
+      }
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      alert('Choisis une image ou une vidéo.');
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => updateField(id, { image: reader.result as string });
+    reader.onload = () => updateField(id, { image: reader.result as string, videoUrl: '' });
     reader.readAsDataURL(file);
   };
 
@@ -60,8 +81,13 @@ export default function ProjectsTab() {
             onDelete={() => deleteItem(project.id)}
             preview={
               <div className="flex items-start gap-4">
-                <div className="w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden border border-zinc-200 flex items-center justify-center" style={{ background: project.bg }}>
-                  {project.image ? (
+                <div className="relative w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden border border-zinc-200 flex items-center justify-center" style={{ background: project.bg }}>
+                  {project.videoUrl ? (
+                    <>
+                      <video src={`${project.videoUrl}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                      <Film size={14} className="absolute top-1.5 left-1.5 text-white drop-shadow" />
+                    </>
+                  ) : project.image ? (
                     <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-2xl">🎨</span>
@@ -86,8 +112,18 @@ export default function ProjectsTab() {
             form={
               <>
                 <div className="flex items-start gap-4">
-                  <label className="relative w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-zinc-100 border border-zinc-200 cursor-pointer group/upload">
-                    {project.image ? (
+                  <div className="flex-shrink-0 flex flex-col items-center gap-1.5">
+                  <label className={`relative w-20 h-20 rounded-xl overflow-hidden bg-zinc-100 border border-zinc-200 group/upload ${uploadingId === project.id ? 'pointer-events-none' : 'cursor-pointer'}`}>
+                    {uploadingId === project.id ? (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Loader2 className="text-zinc-400 animate-spin" size={22} />
+                      </div>
+                    ) : project.videoUrl ? (
+                      <>
+                        <video src={`${project.videoUrl}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                        <Film size={14} className="absolute top-1.5 left-1.5 text-white drop-shadow" />
+                      </>
+                    ) : project.image ? (
                       <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center" style={{ background: project.bg }}>
@@ -101,11 +137,26 @@ export default function ProjectsTab() {
                     </div>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/*"
                       className="hidden"
-                      onChange={(e) => onImageUpload(project.id, e.target.files?.[0])}
+                      onChange={(e) => {
+                        onMainMediaUpload(project.id, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
                     />
                   </label>
+                  {project.videoUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => updateField(project.id, { videoUrl: '' })}
+                      className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-zinc-400 hover:text-red-500"
+                    >
+                      <X size={11} /> Retirer la vidéo
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-zinc-400">Image ou vidéo</span>
+                  )}
+                  </div>
                   <div className="flex-1">
                     <Field label="Titre du projet">
                       <TextInput

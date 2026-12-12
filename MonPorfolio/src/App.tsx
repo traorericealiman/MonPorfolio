@@ -12,6 +12,7 @@ import FloatingWhatsApp from './components/FloatingWhatsApp';
 import { motion } from 'framer-motion';
 import DoorIntro from './components/DoorIntro';
 import { recordVisit } from './lib/analytics';
+import { SHOW_CREATIONS } from './lib/siteConfig';
 
 function App() {
   const [revealed, setRevealed] = useState(false);
@@ -50,7 +51,7 @@ function App() {
       <About />
       <Experience />
       <Competitions />
-      <VisualCreations />
+      {SHOW_CREATIONS && <VisualCreations />}
       <Projects />
       <Technologies />
       <Footer />

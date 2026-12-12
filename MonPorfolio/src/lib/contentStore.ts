@@ -4,10 +4,12 @@ import {
   deleteListItem as deleteListItemApi,
   fetchAllContent,
   loadImage,
+  removeProjectVideoFile,
+  uploadCv as uploadCvApi,
   updateListItem as updateListItemApi,
   updateProfile as updateProfileApi,
 } from '../services';
-import type { Competition, ListResource, Profile, SiteContent } from '../types/content';
+import type { Competition, ListResource, Profile, Project, SiteContent } from '../types/content';
 
 export type { Competition, Creation, ListResource, Profile, Project, SiteContent } from '../types/content';
 
@@ -48,10 +50,16 @@ function sanitizeContent(data: Partial<SiteContent>): SiteContent {
       github: safeUrl(profile.github),
       linkedin: safeUrl(profile.linkedin),
       facebook: safeUrl(profile.facebook),
+      cvUrl: /^https:\/\//i.test(profile.cvUrl ?? '') ? profile.cvUrl : '',
     },
     competitions: data.competitions ?? [],
     creations: data.creations ?? [],
-    projects: (data.projects ?? []).map((p) => ({ ...p, github: safeUrl(p.github) || '#', link: safeUrl(p.link) || '#' })),
+    projects: (data.projects ?? []).map((p) => ({
+      ...p,
+      github: safeUrl(p.github) || '#',
+      link: safeUrl(p.link) || '#',
+      videoUrl: /^https:\/\//i.test(p.videoUrl ?? '') ? p.videoUrl : '',
+    })),
   };
 }
 
@@ -253,6 +261,15 @@ export async function updateProfile(profile: Profile): Promise<Profile> {
   return updated;
 }
 
+/** Remplace le CV : le nouveau lien est utilisé tout de suite par le bouton « Télécharger CV ». */
+export async function uploadCv(file: File): Promise<string> {
+  const cvUrl = await uploadCvApi(file, cache.profile.cvUrl);
+  cache = { ...cache, profile: { ...cache.profile, cvUrl } };
+  store(cache);
+  notifyChange();
+  return cvUrl;
+}
+
 // --- Écriture : listes (compétitions / créations / projets) ------------------
 
 export async function createListItem<T extends { id: string }>(
@@ -270,7 +287,13 @@ export async function updateListItem<T extends { id: string }>(
   id: string,
   data: T
 ): Promise<T> {
+  const previous = (cache[resource] as unknown as T[]).find((item) => item.id === id);
   const updated = await updateListItemApi<T>(resource, id, data);
+  if (resource === 'projects' && previous) {
+    // Vidéo remplacée ou retirée : l'ancien fichier est supprimé du stockage.
+    const oldVideo = (previous as unknown as Project).videoUrl;
+    if (oldVideo && oldVideo !== (updated as unknown as Project).videoUrl) removeProjectVideoFile(oldVideo);
+  }
   cache = {
     ...cache,
     [resource]: (cache[resource] as unknown as T[]).map((item) => (item.id === id ? updated : item)),
@@ -280,7 +303,9 @@ export async function updateListItem<T extends { id: string }>(
 }
 
 export async function deleteListItem(resource: ListResource, id: string): Promise<void> {
+  const previous = (cache[resource] as { id: string }[]).find((item) => item.id === id);
   await deleteListItemApi(resource, id);
+  if (resource === 'projects' && previous) removeProjectVideoFile((previous as Project).videoUrl);
   cache = {
     ...cache,
     [resource]: (cache[resource] as { id: string }[]).filter((item) => item.id !== id),

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, Pencil, Check, X, Mail, Phone, Github, Linkedin, Facebook, UserCircle2 } from 'lucide-react';
 import { updateProfile, useContent, type Profile } from '../../lib/contentStore';
 import { Field, TextInput, TextArea, Card, PageHeader } from '../ui/Field';
+import { CvCard } from '../ui/CvCard';
 
 export default function ProfileTab() {
   const { profile: saved } = useContent();
@@ -53,7 +54,9 @@ export default function ProfileTab() {
 
   return (
     <div>
-      <PageHeader title="Profil" subtitle="Bio, coordonnées et photo affichées dans la section À propos." />
+      <PageHeader title="Profil" subtitle="Bio, coordonnées, photo et CV du site." />
+
+      <CvCard />
 
       <div
         className={`relative bg-white rounded-2xl border transition-all duration-300 overflow-hidden ${

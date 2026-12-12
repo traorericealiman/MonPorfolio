@@ -195,7 +195,7 @@ function Slide({ project }: { project: Project }) {
         </dl>
       </div>
 
-      {/* Image : révélée par un balayage, sans cadre */}
+      {/* Image ou vidéo : révélée par un balayage, sans cadre */}
       <motion.div
         className="md:col-span-7"
         initial="hidden"
@@ -210,29 +210,53 @@ function Slide({ project }: { project: Project }) {
           className="h-[clamp(300px,58vh,540px)] w-full overflow-hidden rounded-[20px]"
           style={{ background: project.isDark ? '#141416' : '#ffffff' }}
         >
-          {project.image ? (
-            <motion.img
-              src={project.image}
-              alt={project.title}
-              draggable={false}
-              variants={{
-                hidden: { scale: 1.12 },
-                show: { scale: 1, transition: { duration: 1.4, delay: 0.1, ease } },
-              }}
-              className="block h-full w-full object-contain"
-            />
-          ) : (
-            <div
-              className="flex h-full w-full items-center justify-center"
-              style={{ background: `linear-gradient(145deg, ${project.accent}22, ${project.accent}08)` }}
-            >
-              <span className="text-8xl font-bold tracking-tighter" style={{ color: project.accent, opacity: 0.5 }}>
-                {project.title.charAt(0)}
-              </span>
-            </div>
-          )}
+          <ProjectMainVisual project={project} />
         </motion.div>
       </motion.div>
+    </div>
+  );
+}
+
+/** Visuel principal du projet : la vidéo si elle existe, sinon l'image, sinon l'initiale du titre. */
+function ProjectMainVisual({ project }: { project: Project }) {
+  if (project.videoUrl) {
+    return (
+      <video
+        src={project.videoUrl}
+        poster={project.image || undefined}
+        autoPlay
+        muted
+        loop
+        playsInline
+        controls
+        preload="metadata"
+        aria-label={project.title}
+        className="block h-full w-full object-contain"
+      />
+    );
+  }
+  if (project.image) {
+    return (
+      <motion.img
+        src={project.image}
+        alt={project.title}
+        draggable={false}
+        variants={{
+          hidden: { scale: 1.12 },
+          show: { scale: 1, transition: { duration: 1.4, delay: 0.1, ease } },
+        }}
+        className="block h-full w-full object-contain"
+      />
+    );
+  }
+  return (
+    <div
+      className="flex h-full w-full items-center justify-center"
+      style={{ background: `linear-gradient(145deg, ${project.accent}22, ${project.accent}08)` }}
+    >
+      <span className="text-8xl font-bold tracking-tighter" style={{ color: project.accent, opacity: 0.5 }}>
+        {project.title.charAt(0)}
+      </span>
     </div>
   );
 }
